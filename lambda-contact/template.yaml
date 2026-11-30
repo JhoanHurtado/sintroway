@@ -129,8 +129,9 @@ Resources:
             ApiId: !Ref ContactHttpApi
             Path: /contact
             Method: POST
-            ThrottlingBurstLimit: 5
-            ThrottlingRateLimit: 2
+            RouteSettings:
+              ThrottlingBurstLimit: 5
+              ThrottlingRateLimit: 2
 
 Outputs:
   ContactApiEndpoint:
