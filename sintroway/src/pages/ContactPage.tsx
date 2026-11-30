@@ -1,8 +1,31 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { HeroSection } from '../components/HeroSection';
 import { GetInTouchSection } from '../components/GetInTouchSection';
 import { BRAND } from '../data/jhLabsData';
+
+const CONTACT_DRAFT_KEY = 'sintroway_contact_draft';
+
+interface ContactDraft {
+  firstName?: string;
+  lastName?: string;
+  email?: string;
+  phone?: string;
+  service?: string;
+  budget?: string;
+  subject?: string;
+  message?: string;
+  privacyAccepted?: boolean;
+}
+
+function loadContactDraft(): ContactDraft {
+  try {
+    const raw = sessionStorage.getItem(CONTACT_DRAFT_KEY);
+    return raw ? (JSON.parse(raw) as ContactDraft) : {};
+  } catch {
+    return {};
+  }
+}
 
 const SERVICE_OPTIONS = [
   { value: 'Ordenar', label: 'Ordenar: limpieza y centralización' },
@@ -23,19 +46,43 @@ const BUDGET_OPTIONS = [
 
 export const ContactPage: React.FC = () => {
   const [searchParams] = useSearchParams();
-  const [firstName, setFirstName] = useState('');
-  const [lastName, setLastName] = useState('');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
-  const [service, setService] = useState(() => searchParams.get('servicio') ?? '');
-  const [budget, setBudget] = useState('Aún no lo sé');
-  const [subject, setSubject] = useState('');
-  const [message, setMessage] = useState('');
+  const [draft] = useState<ContactDraft>(() => loadContactDraft());
+  const [firstName, setFirstName] = useState(() => draft.firstName ?? '');
+  const [lastName, setLastName] = useState(() => draft.lastName ?? '');
+  const [email, setEmail] = useState(() => draft.email ?? '');
+  const [phone, setPhone] = useState(() => draft.phone ?? '');
+  const [service, setService] = useState(
+    () => searchParams.get('servicio') ?? draft.service ?? ''
+  );
+  const [budget, setBudget] = useState(() => draft.budget ?? 'Aún no lo sé');
+  const [subject, setSubject] = useState(() => draft.subject ?? '');
+  const [message, setMessage] = useState(() => draft.message ?? '');
   const [website, setWebsite] = useState(''); // Honeypot trap
-  const [privacyAccepted, setPrivacyAccepted] = useState(false);
+  const [privacyAccepted, setPrivacyAccepted] = useState(() => draft.privacyAccepted ?? false);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(
+        CONTACT_DRAFT_KEY,
+        JSON.stringify({
+          firstName,
+          lastName,
+          email,
+          phone,
+          service,
+          budget,
+          subject,
+          message,
+          privacyAccepted,
+        })
+      );
+    } catch {
+      // Ignore storage quota or SSR errors
+    }
+  }, [firstName, lastName, email, phone, service, budget, subject, message, privacyAccepted]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -103,6 +150,11 @@ export const ContactPage: React.FC = () => {
       setSubject('');
       setMessage('');
       setPrivacyAccepted(false);
+      try {
+        sessionStorage.removeItem(CONTACT_DRAFT_KEY);
+      } catch {
+        // Ignore storage errors
+      }
     } catch {
       setErrorMsg('Error de conexión al enviar tu mensaje. Intenta más tarde.');
     } finally {
