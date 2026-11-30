@@ -42,6 +42,18 @@ jobs:
           VITE_CONTACT_API_URL: ${{ vars.VITE_CONTACT_API_URL }}
         run: pnpm build
 
+      - name: Debug OIDC claims
+        run: |
+          echo "github.repository=${{ github.repository }}"
+          echo "github.ref=${{ github.ref }}"
+          echo "github.ref_name=${{ github.ref_name }}"
+          if [ -n "$ACTIONS_ID_TOKEN_REQUEST_URL" ]; then
+            curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=sts.amazonaws.com" \
+              | node -e "const t=JSON.parse(require('fs').readFileSync(0,'utf8')).value; const p=t.split('.')[1]; console.log(JSON.stringify(JSON.parse(Buffer.from(p,'base64url').toString()), null, 2))"
+          else
+            echo "ACTIONS_ID_TOKEN_REQUEST_URL is not set"
+          fi
+
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v4
         with:
