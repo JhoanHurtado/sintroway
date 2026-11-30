@@ -64,18 +64,43 @@ jobs:
         run: sam build
 
       - name: SAM Deploy
+        env:
+          ALLOWED_ORIGIN: ${{ vars.ALLOWED_ORIGIN || 'https://sintroway.com' }}
+          ALLOWED_ORIGIN_WWW: ${{ vars.ALLOWED_ORIGIN_WWW || 'https://www.sintroway.com' }}
+          RECIPIENT_EMAIL: ${{ vars.RECIPIENT_EMAIL || 'hola@sintroway.com' }}
+          SENDER_EMAIL: ${{ vars.SENDER_EMAIL || 'hola@sintroway.com' }}
+          NOTIFICATION_SQS_QUEUE_NAME: ${{ vars.NOTIFICATION_SQS_QUEUE_NAME }}
+          NOTIFICATION_SQS_ACCOUNT_ID: ${{ vars.NOTIFICATION_SQS_ACCOUNT_ID }}
+          NOTIFICATION_SERVICE_URL: ${{ secrets.NOTIFICATION_SERVICE_URL }}
+          NOTIFICATION_SERVICE_API_KEY: ${{ secrets.NOTIFICATION_SERVICE_API_KEY }}
+          TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
         run: |
+          PARAMS=(
+            "AllowedOrigin=${ALLOWED_ORIGIN}"
+            "AllowedOriginWww=${ALLOWED_ORIGIN_WWW}"
+            "RecipientEmail=${RECIPIENT_EMAIL}"
+            "SenderEmail=${SENDER_EMAIL}"
+          )
+          if [ -n "$NOTIFICATION_SQS_QUEUE_NAME" ]; then
+            PARAMS+=("NotificationSqsQueueName=${NOTIFICATION_SQS_QUEUE_NAME}")
+          fi
+          if [ -n "$NOTIFICATION_SQS_ACCOUNT_ID" ]; then
+            PARAMS+=("NotificationSqsAccountId=${NOTIFICATION_SQS_ACCOUNT_ID}")
+          fi
+          if [ -n "$NOTIFICATION_SERVICE_URL" ]; then
+            PARAMS+=("NotificationServiceUrl=${NOTIFICATION_SERVICE_URL}")
+          fi
+          if [ -n "$NOTIFICATION_SERVICE_API_KEY" ]; then
+            PARAMS+=("NotificationServiceApiKey=${NOTIFICATION_SERVICE_API_KEY}")
+          fi
+          if [ -n "$TURNSTILE_SECRET_KEY" ]; then
+            PARAMS+=("TurnstileSecretKey=${TURNSTILE_SECRET_KEY}")
+          fi
+
           sam deploy \
             --stack-name sintroway-contact \
             --resolve-s3 \
             --capabilities CAPABILITY_IAM \
             --no-confirm-changeset \
             --no-fail-on-empty-changeset \
-            --parameter-overrides \
-              AllowedOrigin="${{ vars.ALLOWED_ORIGIN || 'https://sintroway.com' }}" \
-              AllowedOriginWww="${{ vars.ALLOWED_ORIGIN_WWW || 'https://www.sintroway.com' }}" \
-              RecipientEmail="${{ vars.RECIPIENT_EMAIL || 'hola@sintroway.com' }}" \
-              SenderEmail="${{ vars.SENDER_EMAIL || 'hola@sintroway.com' }}" \
-              NotificationServiceUrl="${{ secrets.NOTIFICATION_SERVICE_URL }}" \
-              NotificationServiceApiKey="${{ secrets.NOTIFICATION_SERVICE_API_KEY }}" \
-              TurnstileSecretKey="${{ secrets.TURNSTILE_SECRET_KEY }}"
+            --parameter-overrides "${PARAMS[@]}"

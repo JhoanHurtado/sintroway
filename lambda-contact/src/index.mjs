@@ -1,9 +1,11 @@
 import { DynamoDBClient, UpdateItemCommand } from '@aws-sdk/client-dynamodb';
 import { SESClient, SendEmailCommand } from '@aws-sdk/client-ses';
+import { SQSClient, SendMessageCommand } from '@aws-sdk/client-sqs';
 import { escapeHtml, isAllowedOrigin, validateContactPayload } from './security.mjs';
 
 const ddb = new DynamoDBClient({});
 const ses = new SESClient({});
+const sqs = new SQSClient({});
 
 const MAX_BODY_BYTES = 16 * 1024; // 16 KB max payload
 
@@ -79,6 +81,7 @@ async function verifyTurnstile(token, ip) {
 async function sendNotification(data, clientIp) {
   const recipient = process.env.RECIPIENT_EMAIL || 'hola@sintroway.com';
   const sender = process.env.SENDER_EMAIL || 'hola@sintroway.com';
+  const notificationSqsQueueUrl = (process.env.NOTIFICATION_SQS_QUEUE_URL || '').trim();
   const notificationServiceUrl = (process.env.NOTIFICATION_SERVICE_URL || '').trim();
   const apiKey = process.env.NOTIFICATION_SERVICE_API_KEY || '';
 
@@ -113,6 +116,30 @@ async function sendNotification(data, clientIp) {
     </div>
   `;
 
+  if (process.env.LOCAL_DRY_RUN === 'true') {
+    console.log('\n[LOCAL_DRY_RUN] Notificación generada:');
+    console.log({ to: recipient, from: sender, subject: safeSubject, textBody });
+    return;
+  }
+
+  const emailPayload = {
+    ToAddresses: [recipient],
+    Subject: safeSubject,
+    TextBody: textBody,
+    HtmlBody: htmlBody,
+    Sender: sender,
+  };
+
+  if (notificationSqsQueueUrl) {
+    await sqs.send(
+      new SendMessageCommand({
+        QueueUrl: notificationSqsQueueUrl,
+        MessageBody: JSON.stringify(emailPayload),
+      })
+    );
+    return;
+  }
+
   if (notificationServiceUrl) {
     const res = await fetch(notificationServiceUrl, {
       method: 'POST',
@@ -120,24 +147,12 @@ async function sendNotification(data, clientIp) {
         'Content-Type': 'application/json',
         ...(apiKey ? { 'X-Api-Key': apiKey } : {}),
       },
-      body: JSON.stringify({
-        ToAddresses: [recipient],
-        Subject: safeSubject,
-        TextBody: textBody,
-        HtmlBody: htmlBody,
-        Sender: sender,
-      }),
+      body: JSON.stringify(emailPayload),
     });
 
     if (!res.ok) {
       throw new Error(`notification-service responded with ${res.status}`);
     }
-    return;
-  }
-
-  if (process.env.LOCAL_DRY_RUN === 'true') {
-    console.log('\n[LOCAL_DRY_RUN] Notificación generada:');
-    console.log({ to: recipient, from: sender, subject: safeSubject, textBody });
     return;
   }
 

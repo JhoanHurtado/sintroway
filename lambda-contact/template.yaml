@@ -25,6 +25,14 @@ Parameters:
     Type: String
     Default: ''
     Description: Optional URL of notification-service POST /api/notification/email
+  NotificationSqsQueueName:
+    Type: String
+    Default: notification-queue-dev
+    Description: Optional SQS queue name consumed by notification-service (leave empty to skip SQS)
+  NotificationSqsAccountId:
+    Type: String
+    Default: ''
+    Description: Optional AWS Account ID that owns the SQS queue (defaults to current account if empty)
   NotificationServiceApiKey:
     Type: String
     Default: ''
@@ -35,6 +43,10 @@ Parameters:
     Default: ''
     NoEcho: true
     Description: Optional Cloudflare Turnstile secret key for invisible CAPTCHA verification
+
+Conditions:
+  HasNotificationSqsQueue: !Not [!Equals [!Ref NotificationSqsQueueName, '']]
+  HasCustomSqsAccount: !Not [!Equals [!Ref NotificationSqsAccountId, '']]
 
 Resources:
   ContactRateLimitTable:
@@ -84,6 +96,13 @@ Resources:
           RATE_LIMIT_WINDOW_SECONDS: '600'
           RECIPIENT_EMAIL: !Ref RecipientEmail
           SENDER_EMAIL: !Ref SenderEmail
+          NOTIFICATION_SQS_QUEUE_URL: !If
+            - HasNotificationSqsQueue
+            - !If
+              - HasCustomSqsAccount
+              - !Sub 'https://sqs.${AWS::Region}.amazonaws.com/${NotificationSqsAccountId}/${NotificationSqsQueueName}'
+              - !Sub 'https://sqs.${AWS::Region}.amazonaws.com/${AWS::AccountId}/${NotificationSqsQueueName}'
+            - ''
           NOTIFICATION_SERVICE_URL: !Ref NotificationServiceUrl
           NOTIFICATION_SERVICE_API_KEY: !Ref NotificationServiceApiKey
           TURNSTILE_SECRET_KEY: !Ref TurnstileSecretKey
@@ -96,6 +115,13 @@ Resources:
                 - ses:SendEmail
                 - ses:SendRawEmail
               Resource: '*'
+            - Effect: Allow
+              Action:
+                - sqs:SendMessage
+              Resource: !If
+                - HasCustomSqsAccount
+                - !Sub 'arn:aws:sqs:${AWS::Region}:${NotificationSqsAccountId}:${NotificationSqsQueueName}'
+                - !Sub 'arn:aws:sqs:${AWS::Region}:${AWS::AccountId}:*'
       Events:
         PostContact:
           Type: HttpApi
