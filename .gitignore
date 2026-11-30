@@ -1,0 +1,15 @@
+# Dependencies & builds
+node_modules/
+sintroway/node_modules/
+sintroway/dist/
+lambda-contact/node_modules/
+lambda-contact/.aws-sam/
+
+# Environment & OS
+.env
+.env.*
+!.env.example
+.DS_Store
+
+# Design reference screenshots
+design-reference/

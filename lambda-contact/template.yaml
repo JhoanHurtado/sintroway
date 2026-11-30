@@ -1,0 +1,112 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  SintroWay Contact Notification Lambda - Rate-limited, origin-locked, sanitized
+  contact endpoint that forwards notifications to notification-service or AWS SES.
+
+Parameters:
+  AllowedOrigin:
+    Type: String
+    Default: https://sintroway.com
+    Description: Primary allowed Origin for CORS and Origin-check enforcement
+  AllowedOriginWww:
+    Type: String
+    Default: https://www.sintroway.com
+    Description: Secondary allowed Origin (www)
+  RecipientEmail:
+    Type: String
+    Default: hola@sintroway.com
+    Description: Fixed destination email for contact notifications
+  SenderEmail:
+    Type: String
+    Default: hola@sintroway.com
+    Description: Verified SES / notification-service sender address
+  NotificationServiceUrl:
+    Type: String
+    Default: ''
+    Description: Optional URL of notification-service POST /api/notification/email
+  NotificationServiceApiKey:
+    Type: String
+    Default: ''
+    NoEcho: true
+    Description: Optional internal shared secret header for notification-service
+  TurnstileSecretKey:
+    Type: String
+    Default: ''
+    NoEcho: true
+    Description: Optional Cloudflare Turnstile secret key for invisible CAPTCHA verification
+
+Resources:
+  ContactRateLimitTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub '${AWS::StackName}-rate-limits'
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+
+  ContactHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: prod
+      CorsConfiguration:
+        AllowOrigins:
+          - !Ref AllowedOrigin
+          - !Ref AllowedOriginWww
+        AllowMethods:
+          - POST
+          - OPTIONS
+        AllowHeaders:
+          - Content-Type
+        MaxAge: 600
+
+  ContactFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub '${AWS::StackName}-contact-handler'
+      Runtime: nodejs22.x
+      Handler: index.handler
+      CodeUri: src/
+      MemorySize: 256
+      Timeout: 10
+      Environment:
+        Variables:
+          ALLOWED_ORIGINS: !Sub '${AllowedOrigin},${AllowedOriginWww}'
+          RATE_LIMIT_TABLE: !Ref ContactRateLimitTable
+          RATE_LIMIT_MAX: '3'
+          RATE_LIMIT_WINDOW_SECONDS: '600'
+          RECIPIENT_EMAIL: !Ref RecipientEmail
+          SENDER_EMAIL: !Ref SenderEmail
+          NOTIFICATION_SERVICE_URL: !Ref NotificationServiceUrl
+          NOTIFICATION_SERVICE_API_KEY: !Ref NotificationServiceApiKey
+          TURNSTILE_SECRET_KEY: !Ref TurnstileSecretKey
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ContactRateLimitTable
+        - Statement:
+            - Effect: Allow
+              Action:
+                - ses:SendEmail
+                - ses:SendRawEmail
+              Resource: '*'
+      Events:
+        PostContact:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ContactHttpApi
+            Path: /contact
+            Method: POST
+            ThrottlingBurstLimit: 5
+            ThrottlingRateLimit: 2
+
+Outputs:
+  ContactApiEndpoint:
+    Description: HTTPS endpoint for the SintroWay contact form
+    Value: !Sub 'https://${ContactHttpApi}.execute-api.${AWS::Region}.amazonaws.com/prod/contact'

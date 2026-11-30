@@ -1,0 +1,20 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="32" cy="32" r="30" fill="#0C2336" stroke="#14919B" stroke-width="2.5" />
+  <!-- Lower S curve: origin & structure -->
+  <path
+    d="M21 43C25 47.6 39 47.6 42 40C44 35 38 32.6 32 32"
+    stroke="#14919B"
+    stroke-width="5.5"
+    stroke-linecap="round"
+  />
+  <!-- Upper S curve: clarity & direction -->
+  <path
+    d="M32 32C26 31.4 20 29 22 24C25 16.4 39 16.4 43 21"
+    stroke="#5EEAD4"
+    stroke-width="5.5"
+    stroke-linecap="round"
+  />
+  <!-- Origin & destination nodes -->
+  <circle cx="20.5" cy="42.5" r="3.2" fill="#E6C99B" />
+  <circle cx="43.5" cy="21.5" r="3.8" fill="#5EEAD4" />
+</svg>

@@ -1,0 +1,17 @@
+{
+  "name": "SintroWay",
+  "short_name": "SintroWay",
+  "description": "Del desorden de datos a decisiones claras. Ingeniería de datos, automatización e IA con rumbo.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090D16",
+  "theme_color": "#0C2336",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
