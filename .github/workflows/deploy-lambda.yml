@@ -99,7 +99,8 @@ jobs:
 
           sam deploy \
             --stack-name sintroway-contact \
-            --resolve-s3 \
+            --s3-bucket "${{ vars.SAM_ARTIFACTS_BUCKET || 'nexaflow-sam-artifacts' }}" \
+            --s3-prefix sintroway-contact \
             --capabilities CAPABILITY_IAM \
             --no-confirm-changeset \
             --no-fail-on-empty-changeset \
