@@ -1,17 +1,17 @@
 @import "tailwindcss";
 
 :root {
-  --bg-page: #070c12;
-  --bg-surface: rgba(255, 255, 255, 0.04);
-  --text-primary: #f8fafc;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
-  --accent-blue: #2dd4bf;
+  --bg-page: #0f2336;
+  --bg-surface: rgba(255, 255, 255, 0.065);
+  --text-primary: #ffffff;
+  --text-secondary: #dce6f2;
+  --text-muted: #a8b8cc;
+  --accent-blue: #34e0c8;
   --accent-blue-dark: #5eead4;
   --navy-btn: #f8fafc;
   --navy-btn-hover: #e2e8f0;
-  --border-subtle: rgba(255, 255, 255, 0.12);
-  --border-input: rgba(255, 255, 255, 0.25);
+  --border-subtle: rgba(255, 255, 255, 0.16);
+  --border-input: rgba(255, 255, 255, 0.3);
   --font-sans: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
@@ -37,30 +37,31 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Subtle architectural guide lines on deep abyssal canvas */
+/* Subtle architectural guide lines on luminous deep-navy canvas */
 .page-grid-bg {
   position: relative;
   min-height: 100vh;
   background-color: var(--bg-page);
   background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
-  background-size: 132px 132px;
+    radial-gradient(ellipse 80% 40% at 50% 0%, rgba(20, 145, 155, 0.12), transparent),
+    linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 100% 100%, 132px 132px, 132px 132px;
   overflow-x: clip;
 }
 
 .surface-card {
   background: var(--bg-surface);
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   backdrop-filter: blur(8px);
   padding: 24px;
 }
 
 .section-dark {
-  background-color: #0c1520;
-  border-top: 1px solid rgba(94, 234, 212, 0.12);
-  border-bottom: 1px solid rgba(94, 234, 212, 0.12);
-  color: #f8fafc;
+  background-color: #132c43;
+  border-top: 1px solid rgba(94, 234, 212, 0.18);
+  border-bottom: 1px solid rgba(94, 234, 212, 0.18);
+  color: #ffffff;
 }
 
 /* Subtle diagonal hatch blocks scattered on the canvas */
@@ -87,9 +88,9 @@ body {
   pointer-events: none;
   z-index: 0;
   background:
-    radial-gradient(circle at 22% 38%, rgba(20, 145, 155, 0.22) 0%, transparent 55%),
-    radial-gradient(circle at 52% 55%, rgba(230, 201, 155, 0.08) 0%, transparent 55%),
-    radial-gradient(circle at 78% 40%, rgba(37, 99, 235, 0.16) 0%, transparent 55%);
+    radial-gradient(circle at 22% 38%, rgba(20, 145, 155, 0.28) 0%, transparent 55%),
+    radial-gradient(circle at 52% 55%, rgba(230, 201, 155, 0.11) 0%, transparent 55%),
+    radial-gradient(circle at 78% 40%, rgba(56, 189, 248, 0.2) 0%, transparent 55%);
   filter: blur(56px);
   animation: ambient-drift 14s ease-in-out infinite alternate;
 }
@@ -104,9 +105,9 @@ body {
   pointer-events: none;
   z-index: 0;
   background:
-    radial-gradient(circle at 22% 72%, rgba(20, 145, 155, 0.2) 0%, transparent 55%),
-    radial-gradient(circle at 50% 62%, rgba(230, 201, 155, 0.07) 0%, transparent 55%),
-    radial-gradient(circle at 78% 72%, rgba(37, 99, 235, 0.14) 0%, transparent 55%);
+    radial-gradient(circle at 22% 72%, rgba(20, 145, 155, 0.26) 0%, transparent 55%),
+    radial-gradient(circle at 50% 62%, rgba(230, 201, 155, 0.1) 0%, transparent 55%),
+    radial-gradient(circle at 78% 72%, rgba(56, 189, 248, 0.18) 0%, transparent 55%);
   filter: blur(56px);
   animation: ambient-drift 16s ease-in-out infinite alternate-reverse;
 }
@@ -305,8 +306,8 @@ h2.font-heading:hover {
 /* Form inputs on dark canvas */
 .form-input {
   width: 100%;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.28);
   border-radius: 0;
   padding: 11px 14px;
   font-family: var(--font-mono);
@@ -317,8 +318,8 @@ h2.font-heading:hover {
 }
 
 .form-input option {
-  background-color: #0e131f;
-  color: #f8fafc;
+  background-color: #132c43;
+  color: #ffffff;
 }
 
 .form-input:focus {

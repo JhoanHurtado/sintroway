@@ -197,7 +197,7 @@ export const AboutPage: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {CAPABILITY_CARDS.map((card) => (
               <div key={card.name} className="flex flex-col">
-                <div className="w-full aspect-square bg-[#0C1520] text-white flex flex-col items-center justify-center p-6 mb-4 border border-white/10 relative overflow-hidden">
+                <div className="w-full aspect-square bg-[#132C43] text-white flex flex-col items-center justify-center p-6 mb-4 border border-white/15 relative overflow-hidden">
                   <div
                     className="absolute inset-0 opacity-25"
                     style={{
