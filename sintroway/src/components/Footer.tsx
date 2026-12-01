@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Globe, Mail } from 'lucide-react';
 import { BRAND } from '../data/jhLabsData';
-import { BrandLogo } from './BrandLogo';
+import { BrandLogo, BrandWordmark } from './BrandLogo';
 
 export const Footer: React.FC = () => {
   return (
@@ -13,13 +13,8 @@ export const Footer: React.FC = () => {
           {/* Brand column */}
           <div className="md:col-span-5">
             <Link to="/" className="flex items-center gap-2.5 no-underline mb-4">
-              <BrandLogo size={28} />
-              <span
-                className="text-[20px] font-semibold text-[#F8FAFC] tracking-tight"
-                style={{ fontFamily: 'var(--font-sans)' }}
-              >
-                {BRAND.name}
-              </span>
+              <BrandLogo size={16} />
+              <BrandWordmark height={20} />
             </Link>
             <p className="font-mono-body text-[11.5px] leading-relaxed max-w-xs mb-6">
               {BRAND.name} · {BRAND.subtagline}

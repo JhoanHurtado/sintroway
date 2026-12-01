@@ -86,3 +86,17 @@ test('validateContactPayload accepts valid human submission', () => {
   assert.equal(valid.isBot, false);
   assert.equal(valid.data.email, 'laura@empresa.com');
 });
+
+test('validateContactPayload accepts minimal submission without phone, budget, or subject', () => {
+  const minimal = validateContactPayload({
+    firstName: 'Laura',
+    lastName: 'Gómez',
+    email: 'laura@empresa.com',
+    service: 'Conectar',
+    message: 'Queremos integrar nuestras fuentes de datos en un solo flujo.',
+    privacyAccepted: true,
+    website: '',
+  });
+  assert.equal(minimal.ok, true);
+  assert.equal(minimal.data.subject, 'Consulta: Conectar');
+});

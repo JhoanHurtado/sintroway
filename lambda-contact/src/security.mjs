@@ -140,8 +140,8 @@ export function validateContactPayload(raw) {
   if (!ALLOWED_BUDGETS.has(budget)) {
     return { ok: false, statusCode: 400, error: 'Presupuesto seleccionado no válido.' };
   }
-  if (subject.length < 3 || subject.length > 160) {
-    return { ok: false, statusCode: 400, error: 'Asunto inválido (3 a 160 caracteres).' };
+  if (subject.length > 160) {
+    return { ok: false, statusCode: 400, error: 'Asunto demasiado largo (máximo 160 caracteres).' };
   }
   if (message.length < 10 || message.length > 3000) {
     return { ok: false, statusCode: 400, error: 'Mensaje inválido (10 a 3000 caracteres).' };
@@ -156,6 +156,9 @@ export function validateContactPayload(raw) {
     };
   }
 
+  const resolvedSubject =
+    subject || (service ? `Consulta: ${service}` : `Consulta de ${firstName} ${lastName}`);
+
   return {
     ok: true,
     isBot: false,
@@ -165,8 +168,8 @@ export function validateContactPayload(raw) {
       email,
       phone,
       service: service || 'Por definir',
-      budget: budget || 'Por definir',
-      subject,
+      budget,
+      subject: resolvedSubject,
       message,
       turnstileToken,
     },

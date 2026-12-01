@@ -86,29 +86,42 @@ async function sendNotification(data, clientIp) {
   const apiKey = process.env.NOTIFICATION_SERVICE_API_KEY || '';
 
   const safeSubject = `[SintroWay] ${data.subject}`;
-  const textBody = [
+  const textLines = [
     'Nuevo contacto desde sintroway.com',
     '-----------------------------------',
     `Nombre: ${data.firstName} ${data.lastName}`,
     `Correo: ${data.email}`,
-    `Teléfono: ${data.phone || 'No especificado'}`,
+    ...(data.phone ? [`Teléfono: ${data.phone}`] : []),
     `Servicio: ${data.service}`,
-    `Presupuesto: ${data.budget}`,
+    ...(data.budget ? [`Presupuesto: ${data.budget}`] : []),
     `IP origen: ${clientIp}`,
     '',
     'Mensaje:',
     data.message,
-  ].join('\n');
+  ];
+  const textBody = textLines.join('\n');
+
+  const htmlRows = [
+    `<tr><td style="padding: 6px 0; font-weight: bold;">Nombre:</td><td>${escapeHtml(data.firstName)} ${escapeHtml(data.lastName)}</td></tr>`,
+    `<tr><td style="padding: 6px 0; font-weight: bold;">Correo:</td><td>${escapeHtml(data.email)}</td></tr>`,
+    ...(data.phone
+      ? [
+          `<tr><td style="padding: 6px 0; font-weight: bold;">Teléfono:</td><td>${escapeHtml(data.phone)}</td></tr>`,
+        ]
+      : []),
+    `<tr><td style="padding: 6px 0; font-weight: bold;">Servicio:</td><td>${escapeHtml(data.service)}</td></tr>`,
+    ...(data.budget
+      ? [
+          `<tr><td style="padding: 6px 0; font-weight: bold;">Presupuesto:</td><td>${escapeHtml(data.budget)}</td></tr>`,
+        ]
+      : []),
+  ].join('\n        ');
 
   const htmlBody = `
     <div style="font-family: Arial, sans-serif; color: #0f172a; line-height: 1.6;">
       <h2 style="color: #0c2336; margin-bottom: 12px;">Nuevo contacto desde SintroWay</h2>
       <table style="border-collapse: collapse; width: 100%; max-width: 600px;">
-        <tr><td style="padding: 6px 0; font-weight: bold;">Nombre:</td><td>${escapeHtml(data.firstName)} ${escapeHtml(data.lastName)}</td></tr>
-        <tr><td style="padding: 6px 0; font-weight: bold;">Correo:</td><td>${escapeHtml(data.email)}</td></tr>
-        <tr><td style="padding: 6px 0; font-weight: bold;">Teléfono:</td><td>${escapeHtml(data.phone || 'No especificado')}</td></tr>
-        <tr><td style="padding: 6px 0; font-weight: bold;">Servicio:</td><td>${escapeHtml(data.service)}</td></tr>
-        <tr><td style="padding: 6px 0; font-weight: bold;">Presupuesto:</td><td>${escapeHtml(data.budget)}</td></tr>
+        ${htmlRows}
       </table>
       <hr style="border: 0; border-top: 1px solid #cbd5e1; margin: 16px 0;" />
       <p style="font-weight: bold; margin-bottom: 6px;">Mensaje:</p>

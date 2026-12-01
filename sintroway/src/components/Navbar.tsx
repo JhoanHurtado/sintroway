@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { NavLink, Link } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
-import { BRAND } from '../data/jhLabsData';
-import { BrandLogo } from './BrandLogo';
+import { BrandLogo, BrandWordmark } from './BrandLogo';
 
 const NAV_ITEMS = [
   { label: 'Inicio', to: '/' },
@@ -24,13 +23,8 @@ export const Navbar: React.FC = () => {
           className="flex items-center gap-2.5 text-[#F8FAFC] no-underline shrink-0"
           onClick={() => setMobileOpen(false)}
         >
-          <BrandLogo size={26} />
-          <span
-            className="text-[16px] font-semibold tracking-tight text-[#F8FAFC]"
-            style={{ fontFamily: 'var(--font-sans)' }}
-          >
-            {BRAND.name}
-          </span>
+          <BrandLogo size={16} />
+          <BrandWordmark height={18} />
         </Link>
 
         {/* Desktop Nav with dot separators */}

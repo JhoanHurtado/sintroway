@@ -39,8 +39,14 @@ jobs:
 
       - name: Build production bundle + static SEO routes
         env:
-          VITE_CONTACT_API_URL: ${{ vars.VITE_CONTACT_API_URL }}
-        run: pnpm build
+          VITE_CONTACT_API_URL: ${{ vars.VITE_CONTACT_API_URL || secrets.VITE_CONTACT_API_URL }}
+        run: |
+          if [ -z "$VITE_CONTACT_API_URL" ]; then
+            echo "::warning::VITE_CONTACT_API_URL está vacía; el formulario hará fallback a mailto:"
+          else
+            echo "VITE_CONTACT_API_URL configurada correctamente."
+          fi
+          pnpm build
 
       - name: Debug OIDC claims
         run: |

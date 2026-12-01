@@ -10,10 +10,7 @@ interface ContactDraft {
   firstName?: string;
   lastName?: string;
   email?: string;
-  phone?: string;
   service?: string;
-  budget?: string;
-  subject?: string;
   message?: string;
   privacyAccepted?: boolean;
 }
@@ -37,25 +34,15 @@ const SERVICE_OPTIONS = [
   { value: 'Aún no lo sé', label: 'Aún no lo sé' },
 ];
 
-const BUDGET_OPTIONS = [
-  'Aún no lo sé',
-  'Hasta US$1.000',
-  'US$1.000 a 3.000',
-  'Más de US$3.000',
-];
-
 export const ContactPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const [draft] = useState<ContactDraft>(() => loadContactDraft());
   const [firstName, setFirstName] = useState(() => draft.firstName ?? '');
   const [lastName, setLastName] = useState(() => draft.lastName ?? '');
   const [email, setEmail] = useState(() => draft.email ?? '');
-  const [phone, setPhone] = useState(() => draft.phone ?? '');
   const [service, setService] = useState(
     () => searchParams.get('servicio') ?? draft.service ?? ''
   );
-  const [budget, setBudget] = useState(() => draft.budget ?? 'Aún no lo sé');
-  const [subject, setSubject] = useState(() => draft.subject ?? '');
   const [message, setMessage] = useState(() => draft.message ?? '');
   const [website, setWebsite] = useState(''); // Honeypot trap
   const [privacyAccepted, setPrivacyAccepted] = useState(() => draft.privacyAccepted ?? false);
@@ -65,16 +52,20 @@ export const ContactPage: React.FC = () => {
 
   useEffect(() => {
     try {
+      const hasContent = Boolean(
+        firstName || lastName || email || service || message || privacyAccepted
+      );
+      if (!hasContent) {
+        sessionStorage.removeItem(CONTACT_DRAFT_KEY);
+        return;
+      }
       sessionStorage.setItem(
         CONTACT_DRAFT_KEY,
         JSON.stringify({
           firstName,
           lastName,
           email,
-          phone,
           service,
-          budget,
-          subject,
           message,
           privacyAccepted,
         })
@@ -82,7 +73,33 @@ export const ContactPage: React.FC = () => {
     } catch {
       // Ignore storage quota or SSR errors
     }
-  }, [firstName, lastName, email, phone, service, budget, subject, message, privacyAccepted]);
+  }, [firstName, lastName, email, service, message, privacyAccepted]);
+
+  const resetForm = () => {
+    setFirstName('');
+    setLastName('');
+    setEmail('');
+    setService('');
+    setMessage('');
+    setPrivacyAccepted(false);
+    try {
+      sessionStorage.removeItem(CONTACT_DRAFT_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  const buildMailtoHref = () => {
+    const mailSubject = encodeURIComponent(
+      `[${BRAND.name}] Consulta: ${service || 'Dar rumbo a mis datos'}`
+    );
+    const mailBody = encodeURIComponent(
+      `Nombre: ${firstName} ${lastName}\nCorreo: ${email}\n¿En qué podemos ayudarte?: ${
+        service || 'Aún no lo sé'
+      }\n\nMensaje:\n${message}`
+    );
+    return `mailto:${BRAND.email}?subject=${mailSubject}&body=${mailBody}`;
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -97,18 +114,10 @@ export const ContactPage: React.FC = () => {
     const apiUrl = import.meta.env.VITE_CONTACT_API_URL as string | undefined;
 
     if (!apiUrl) {
+      const mailtoHref = buildMailtoHref();
+      resetForm();
       setSubmitted(true);
-      const mailSubject = encodeURIComponent(
-        subject || `[${BRAND.name}] Consulta: ${service || 'Dar rumbo a mis datos'}`
-      );
-      const mailBody = encodeURIComponent(
-        `Nombre: ${firstName} ${lastName}\nCorreo: ${email}\nTeléfono: ${
-          phone || 'No especificado'
-        }\n¿En qué podemos ayudarte?: ${service || 'Aún no lo sé'}\nPresupuesto estimado: ${
-          budget || 'Aún no lo sé'
-        }\n\nMensaje:\n${message}`
-      );
-      window.location.href = `mailto:${BRAND.email}?subject=${mailSubject}&body=${mailBody}`;
+      window.location.href = mailtoHref;
       return;
     }
 
@@ -121,10 +130,7 @@ export const ContactPage: React.FC = () => {
           firstName,
           lastName,
           email,
-          phone,
           service,
-          budget,
-          subject,
           message,
           website,
           privacyAccepted,
@@ -142,19 +148,8 @@ export const ContactPage: React.FC = () => {
         return;
       }
 
+      resetForm();
       setSubmitted(true);
-      setFirstName('');
-      setLastName('');
-      setEmail('');
-      setPhone('');
-      setSubject('');
-      setMessage('');
-      setPrivacyAccepted(false);
-      try {
-        sessionStorage.removeItem(CONTACT_DRAFT_KEY);
-      } catch {
-        // Ignore storage errors
-      }
     } catch {
       setErrorMsg('Error de conexión al enviar tu mensaje. Intenta más tarde.');
     } finally {
@@ -246,25 +241,6 @@ export const ContactPage: React.FC = () => {
 
               <div>
                 <label
-                  htmlFor="phone"
-                  className="block font-heading text-[13.5px] text-[#F8FAFC] mb-2"
-                >
-                  Teléfono (opcional)
-                </label>
-                <input
-                  id="phone"
-                  type="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="form-input"
-                  placeholder="+57 300 000 0000"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <label
                   htmlFor="service"
                   className="block font-heading text-[13.5px] text-[#F8FAFC] mb-2"
                 >
@@ -284,45 +260,6 @@ export const ContactPage: React.FC = () => {
                   ))}
                 </select>
               </div>
-
-              <div>
-                <label
-                  htmlFor="budget"
-                  className="block font-heading text-[13.5px] text-[#F8FAFC] mb-2"
-                >
-                  Presupuesto estimado
-                </label>
-                <select
-                  id="budget"
-                  value={budget}
-                  onChange={(e) => setBudget(e.target.value)}
-                  className="form-input bg-transparent"
-                >
-                  {BUDGET_OPTIONS.map((opt) => (
-                    <option key={opt} value={opt}>
-                      {opt}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <label
-                htmlFor="subject"
-                className="block font-heading text-[13.5px] text-[#F8FAFC] mb-2"
-              >
-                Asunto
-              </label>
-              <input
-                id="subject"
-                type="text"
-                required
-                value={subject}
-                onChange={(e) => setSubject(e.target.value)}
-                className="form-input"
-                placeholder="Ej. Unificar reportes mensuales y automatizar datos"
-              />
             </div>
 
             <div>
@@ -393,7 +330,16 @@ export const ContactPage: React.FC = () => {
               </button>
 
               {errorMsg && (
-                <span className="font-mono-body text-[12px] text-rose-400">{errorMsg}</span>
+                <div className="font-mono-body text-[12px] text-rose-400 space-y-1">
+                  <p>{errorMsg}</p>
+                  <p className="text-[#CBD5E1]">
+                    Si el problema continúa, puedes{' '}
+                    <a href={buildMailtoHref()} className="text-[#5EEAD4] underline">
+                      enviar tu mensaje directamente a {BRAND.email}
+                    </a>
+                    .
+                  </p>
+                </div>
               )}
 
               {submitted && (
