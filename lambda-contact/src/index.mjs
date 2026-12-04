@@ -78,12 +78,72 @@ async function verifyTurnstile(token, ip) {
   return result.success === true;
 }
 
-async function sendNotification(data, clientIp) {
-  const recipient = process.env.RECIPIENT_EMAIL || 'hola@sintroway.com';
-  const sender = process.env.SENDER_EMAIL || 'hola@sintroway.com';
+async function dispatchEmail(emailPayload, replyTo) {
   const notificationSqsQueueUrl = (process.env.NOTIFICATION_SQS_QUEUE_URL || '').trim();
   const notificationServiceUrl = (process.env.NOTIFICATION_SERVICE_URL || '').trim();
   const apiKey = process.env.NOTIFICATION_SERVICE_API_KEY || '';
+
+  if (process.env.LOCAL_DRY_RUN === 'true') {
+    console.log('\n[LOCAL_DRY_RUN] Notificación generada:');
+    console.log({
+      to: emailPayload.ToAddresses,
+      from: emailPayload.Sender,
+      subject: emailPayload.Subject,
+      textBody: emailPayload.TextBody,
+    });
+    return;
+  }
+
+  if (notificationSqsQueueUrl) {
+    await sqs.send(
+      new SendMessageCommand({
+        QueueUrl: notificationSqsQueueUrl,
+        MessageBody: JSON.stringify(emailPayload),
+      })
+    );
+    return;
+  }
+
+  if (notificationServiceUrl) {
+    const res = await fetch(notificationServiceUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(apiKey ? { 'X-Api-Key': apiKey } : {}),
+      },
+      body: JSON.stringify(emailPayload),
+    });
+
+    if (!res.ok) {
+      throw new Error(`notification-service responded with ${res.status}`);
+    }
+    return;
+  }
+
+  // Fallback directly to AWS SES
+  const formattedSource = emailPayload.SenderName
+    ? `${emailPayload.SenderName} <${emailPayload.Sender}>`
+    : emailPayload.Sender;
+
+  await ses.send(
+    new SendEmailCommand({
+      Source: formattedSource,
+      Destination: { ToAddresses: emailPayload.ToAddresses },
+      ...(replyTo ? { ReplyToAddresses: [replyTo] } : {}),
+      Message: {
+        Subject: { Data: emailPayload.Subject, Charset: 'UTF-8' },
+        Body: {
+          Text: { Data: emailPayload.TextBody, Charset: 'UTF-8' },
+          Html: { Data: emailPayload.HtmlBody, Charset: 'UTF-8' },
+        },
+      },
+    })
+  );
+}
+
+async function sendNotification(data, clientIp) {
+  const recipient = process.env.RECIPIENT_EMAIL || 'hola@sintroway.com';
+  const sender = process.env.SENDER_EMAIL || 'hola@sintroway.com';
 
   const safeSubject = `[SintroWay] ${data.subject}`;
   const textLines = [
@@ -129,61 +189,67 @@ async function sendNotification(data, clientIp) {
     </div>
   `;
 
-  if (process.env.LOCAL_DRY_RUN === 'true') {
-    console.log('\n[LOCAL_DRY_RUN] Notificación generada:');
-    console.log({ to: recipient, from: sender, subject: safeSubject, textBody });
-    return;
-  }
-
-  const emailPayload = {
-    ToAddresses: [recipient],
-    Subject: safeSubject,
-    TextBody: textBody,
-    HtmlBody: htmlBody,
-    Sender: sender,
-  };
-
-  if (notificationSqsQueueUrl) {
-    await sqs.send(
-      new SendMessageCommand({
-        QueueUrl: notificationSqsQueueUrl,
-        MessageBody: JSON.stringify(emailPayload),
-      })
-    );
-    return;
-  }
-
-  if (notificationServiceUrl) {
-    const res = await fetch(notificationServiceUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(apiKey ? { 'X-Api-Key': apiKey } : {}),
-      },
-      body: JSON.stringify(emailPayload),
-    });
-
-    if (!res.ok) {
-      throw new Error(`notification-service responded with ${res.status}`);
-    }
-    return;
-  }
-
-  // Fallback directly to AWS SES
-  await ses.send(
-    new SendEmailCommand({
-      Source: sender,
-      Destination: { ToAddresses: [recipient] },
-      ReplyToAddresses: [data.email],
-      Message: {
-        Subject: { Data: safeSubject, Charset: 'UTF-8' },
-        Body: {
-          Text: { Data: textBody, Charset: 'UTF-8' },
-          Html: { Data: htmlBody, Charset: 'UTF-8' },
-        },
-      },
-    })
+  await dispatchEmail(
+    {
+      ToAddresses: [recipient],
+      Subject: safeSubject,
+      TextBody: textBody,
+      HtmlBody: htmlBody,
+      Sender: sender,
+      SenderName: 'SintroWay',
+    },
+    data.email
   );
+
+  // Automatic confirmation email to the user (best-effort so internal delivery still succeeds)
+  const confirmSubject = 'Recibimos tu mensaje — SintroWay';
+  const confirmText = [
+    `Hola ${data.firstName},`,
+    '',
+    'Gracias por escribirnos a SintroWay.',
+    `Recibimos tu consulta (${data.service}) y te responderemos en un plazo máximo de 48 horas hábiles desde ${recipient}.`,
+    '',
+    'Resumen de tu mensaje:',
+    data.message,
+    '',
+    '— Equipo SintroWay',
+    'https://sintroway.com',
+  ].join('\n');
+
+  const confirmHtml = `
+    <div style="font-family: Arial, sans-serif; color: #0f172a; line-height: 1.6; max-width: 600px;">
+      <h2 style="color: #0c2336; margin-bottom: 12px;">Recibimos tu mensaje</h2>
+      <p>Hola ${escapeHtml(data.firstName)},</p>
+      <p>
+        Gracias por escribirnos a <strong>SintroWay</strong>. Recibimos tu consulta
+        (<strong>${escapeHtml(data.service)}</strong>) y te responderemos en un plazo máximo de
+        <strong>48 horas hábiles</strong> desde
+        <a href="mailto:${escapeHtml(recipient)}" style="color: #0d9488;">${escapeHtml(recipient)}</a>.
+      </p>
+      <hr style="border: 0; border-top: 1px solid #cbd5e1; margin: 16px 0;" />
+      <p style="font-weight: bold; margin-bottom: 6px;">Resumen de tu mensaje:</p>
+      <p style="white-space: pre-wrap; background: #f8fafc; padding: 12px; border: 1px solid #e2e8f0;">${escapeHtml(data.message)}</p>
+      <p style="color: #64748b; font-size: 12px; margin-top: 20px;">
+        Equipo SintroWay · <a href="https://sintroway.com" style="color: #0d9488;">sintroway.com</a>
+      </p>
+    </div>
+  `;
+
+  try {
+    await dispatchEmail(
+      {
+        ToAddresses: [data.email],
+        Subject: confirmSubject,
+        TextBody: confirmText,
+        HtmlBody: confirmHtml,
+        Sender: sender,
+        SenderName: 'SintroWay',
+      },
+      recipient
+    );
+  } catch (confirmErr) {
+    console.warn('Could not send user confirmation email:', confirmErr);
+  }
 }
 
 export async function handler(event) {
